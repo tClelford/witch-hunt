@@ -14,11 +14,11 @@
 - A short guide in the project records the format, so any future Claude session can make levels too.
 
 ## Build steps
-1. **Set up:** update the design with your changes, start a git repository, copy in the drawings, and set up Three.js, TypeScript, Vite and Vitest.
-2. **Rules, with tests first:** recipes, inventory, hearts, the cat, exit conditions and little witch mode.
-3. **Levels, with tests first:** the level format, the checker and the guide.
-4. **Moving around:** run, jump, collisions, follow camera, keyboard and controller, in a plain test area.
-5. **Good Witch:** her 3D model from the drawing, with a swinging braid. **Pause here for your niece's verdict on looks and colours.**
+1. (done) **Set up:** update the design with your changes, start a git repository, copy in the drawings, and set up Three.js, TypeScript, Vite and Vitest.
+2. (done) **Rules, with tests first:** recipes, inventory, hearts, the cat, exit conditions and little witch mode.
+3. (done) **Levels, with tests first:** the level format, the checker and the guide.
+4. (done) **Moving around:** run, jump, collisions, follow camera, keyboard and controller, in a plain test area.
+5. (done) **Good Witch:** her 3D model from the drawing, with a swinging braid. **Pause here for your niece's verdict on looks and colours.**
 6. **Forest kit and demo level:** scenery, ingredients that grow back, and six witches spread out.
 7. **Goon witches:** idle jobs, sight, spiders and short attention spans.
 8. **Items:** frog, apple, four potions, broomstick fuel and the cat rescue. **Pause here for a playtest.**
