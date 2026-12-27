@@ -110,7 +110,7 @@ Everything is built in code from simple rounded shapes, like chunky toys. These 
 - **Spell book:** open, with thick pages.
 - **Handbag:** two front pockets, one with a heart and one with a bear face, plus an animal charm and a tall strap.
 
-The drawings have no colour, so these are starting points for the niece to change **(proposed)**: purple hat and skirt, auburn hair, cream blouse, pink bows, orange cat, green frog. Colours live in one file so they can be changed together.
+The drawings have no colour, so the cat and frog colours are starting points for the niece to change **(proposed)**: orange cat, green frog. She has chosen the Good Witch's: purple hat and skirt, black hair, cream blouse, pink bows. Colours live in one file so they can be changed together.
 
 There are no drawings of the goon witches yet. Until there are, they wear crooked black hats and have green skin and long noses **(proposed)**.
 
