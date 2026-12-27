@@ -54,7 +54,8 @@ These add to the design. The user hasn't commented on them, so they can change a
 - `npm run dev` starts it. `/` is the demo level, `/?mode=little` is little witch mode, and `/?view=witch` is the colour studio.
 - `npm test` takes about 3 seconds. All 139 tests passed at the last commit, as did `npm run build`.
 - In development, `window.witchHunt` holds the `game` and `follow` (camera) objects, so a browser script can move her around and take screenshots.
-- Work is on the local git branch `first-version`, with a commit after each step. `main` only has the project setup, and there's no remote.
+- Work is on the git branch `first-version`, with a commit after each step. `main` only has the project setup, and exists only on this computer.
+- The user put `first-version` on GitHub, in a **public** repository. Ask before pushing, and keep names and personal details out of anything committed.
 
 ## Still to do
 
