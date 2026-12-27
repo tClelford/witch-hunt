@@ -1,16 +1,15 @@
 import {
-  CanvasTexture, CapsuleGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, LatheGeometry,
-  Mesh, MeshStandardMaterial, RepeatWrapping, SphereGeometry, SRGBColorSpace, Vector2, Vector3,
-  type BufferGeometry, type Material,
+  CanvasTexture, CapsuleGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group,
+  MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector3, type Material,
 } from 'three'
 import type { ColourName, Colours } from './palette'
+import { BALL, lathe, part, type Triple } from './shapes'
 import { Swing } from './swing'
 
 /** Built facing +z, with her feet at the origin. Her own right-hand side is -x. */
 const HEAD_CENTRE = new Vector3(0, 1.42, 0)
 const HEAD_RADIUS = 0.25
 const HIP_HEIGHT = 0.74
-const BALL = new SphereGeometry(1, 24, 18)
 
 /** The braid starts at her right shoulder, passes behind her skirt and shows again on her left. */
 const BRAID_PATH = new CatmullRomCurve3([
@@ -74,6 +73,16 @@ export class GoodWitch {
 
   setColour(name: ColourName, colour: string): void {
     this.materials[name].color.set(colour)
+  }
+
+  /** See-through while she's invisible, so the player can still find her. */
+  setGhostly(ghostly: boolean): void {
+    if (this.materials.skin.transparent === ghostly) return
+    for (const material of Object.values(this.materials)) {
+      material.transparent = ghostly
+      material.opacity = ghostly ? 0.3 : 1
+      material.needsUpdate = true
+    }
   }
 
   /** Call after moving the object, so the braid can react to where she's gone. */
@@ -293,21 +302,6 @@ export class GoodWitch {
       link.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), above.clone().sub(below).normalize())
     })
   }
-}
-
-type Triple = [number, number, number]
-
-function part(geometry: BufferGeometry, material: Material, at: Triple = [0, 0, 0], scale: Triple = [1, 1, 1], turn: Triple = [0, 0, 0]): Mesh {
-  const mesh = new Mesh(geometry, material)
-  mesh.position.set(...at)
-  mesh.scale.set(...scale)
-  mesh.rotation.set(...turn)
-  return mesh
-}
-
-/** Spins an outline of [radius, height] points into a solid. List the points from the bottom up. */
-function lathe(outline: readonly (readonly number[])[], segments = 32): LatheGeometry {
-  return new LatheGeometry(outline.map(([radius, height]) => new Vector2(radius, height)), segments)
 }
 
 /** A spot on the surface of her face, turned to look outwards. Degrees: yaw to her left, pitch upwards. */

@@ -90,4 +90,12 @@ describe('leaving', () => {
     wait(game, 0.5)
     expect(game.finished).toEqual({})
   })
+
+  test('she can leave at once if she is already at the broomstick when the last witch is beaten', () => {
+    const game = start(unsupplied, { firecrackerPepper: 1, honey: 1, stardust: 1 })
+    runTo(game, -8, 6)
+    for (const id of game.run.witchesLeft) game.beat(id)
+    wait(game, 0.5)
+    expect(game.finished).toEqual({})
+  })
 })

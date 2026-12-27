@@ -155,4 +155,37 @@ describe('controls', () => {
     expect(state.look.y).toBeCloseTo(1)
     expect(state.jump).toBe(true)
   })
+
+  test('item, cat and number keys work once per press', () => {
+    const source = new EventTarget()
+    const input = new Input(source, () => [])
+    for (const code of ['KeyE', 'KeyC', 'Digit3']) source.dispatchEvent(key('keydown', code))
+    expect(input.read()).toMatchObject({ use: true, cat: true, itemNumber: 3 })
+    expect(input.read()).toMatchObject({ use: false, cat: false, itemNumber: null })
+  })
+
+  test('the mouse wheel moves one item at a time however fast it spins', () => {
+    const input = new Input(new EventTarget(), () => [])
+    input.scroll(240)
+    input.scroll(300)
+    expect(input.read().itemStep).toBe(1)
+    expect(input.read().itemStep).toBe(0)
+  })
+
+  test('a controller uses items, changes them and sends the cat once per press', () => {
+    const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: [3, 4, 7].includes(i) }))
+    const input = new Input(new EventTarget(), () => [{ axes: [0, 0, 0, 0], buttons }])
+    expect(input.read()).toMatchObject({ use: true, cat: true, itemStep: -1 })
+    expect(input.read()).toMatchObject({ use: false, cat: false, itemStep: 0 })
+  })
+
+  test('jump can be held to float', () => {
+    const source = new EventTarget()
+    const input = new Input(source, () => [])
+    source.dispatchEvent(key('keydown', 'Space'))
+    input.read()
+    expect(input.read().jumpHeld).toBe(true)
+    source.dispatchEvent(key('keyup', 'Space'))
+    expect(input.read().jumpHeld).toBe(false)
+  })
 })

@@ -52,3 +52,55 @@ canvas { display: block; }
 .studio button:hover { background: #653d90; }
 .studio a { color: #653d90; text-align: center; }
 :focus-visible { outline: 3px solid #d14f80; outline-offset: 2px; }
+
+.hint { inset: 72px 0 auto; z-index: 1; }
+
+.hearts, .status, .recipe, .potions span, .message {
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #fffaf0;
+}
+.hearts, .status { position: fixed; top: 16px; font-size: 20px; white-space: pre; }
+.hearts { left: 16px; }
+.status { right: 16px; }
+
+.bottom {
+  position: fixed;
+  inset: auto 0 16px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.recipe { max-width: calc(100% - 32px); white-space: pre-wrap; text-align: center; }
+.potions { display: flex; gap: 8px; font-size: 20px; }
+.potions .ending { background: #ffd0dc; }
+
+.items { display: flex; gap: 8px; }
+.item {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 4px solid transparent;
+  border-radius: 16px;
+  background: #fffaf0;
+  font-size: 30px;
+}
+.item small { position: absolute; top: 2px; left: 7px; font-size: 12px; }
+.item b { position: absolute; right: 6px; bottom: 1px; font-size: 16px; }
+.item.empty { background: #e4dce4; }
+.item.empty span { opacity: 0.45; }
+.item.selected { border-color: #7a4fa8; }
+
+.message {
+  position: fixed;
+  inset: 22% 0 auto;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+  font-size: 20px;
+  text-align: center;
+  pointer-events: none;
+}

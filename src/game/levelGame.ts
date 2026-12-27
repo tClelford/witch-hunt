@@ -313,11 +313,11 @@ export class LevelGame {
 
   private checkBroomstick(): void {
     const isThere = this.broomstick.distanceTo(this.player.position) < BROOMSTICK_REACH
-    if (isThere && !this.atBroomstick) {
-      this.finished = this.run.leave()
-      if (this.finished) this.events.push({ type: 'finished' })
-      else if (this.goons.length > 0) this.refuse(`You can't leave yet: ${this.goons.length} ${this.goons.length === 1 ? 'witch' : 'witches'} to go`)
-      else this.refuse('Your broomstick needs fuel: pepper, honey and stardust')
+    if (isThere) this.finished = this.run.leave()
+    if (this.finished) this.events.push({ type: 'finished' })
+    else if (isThere && !this.atBroomstick) {
+      const left = this.goons.length
+      this.refuse(left > 0 ? `You can't leave yet: ${left} ${left === 1 ? 'witch' : 'witches'} to go` : 'Your broomstick needs fuel: pepper, honey and stardust')
     }
     this.atBroomstick = isThere
   }

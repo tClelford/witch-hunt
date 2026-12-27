@@ -19,9 +19,9 @@
 3. (done) **Levels, with tests first:** the level format, the checker and the guide.
 4. (done) **Moving around:** run, jump, collisions, follow camera, keyboard and controller, in a plain test area.
 5. (done) **Good Witch:** her 3D model from the drawing, with a swinging braid. **Pause here for your niece's verdict on looks and colours.**
-6. **Forest kit and demo level:** scenery, ingredients that grow back, and six witches spread out.
-7. **Goon witches:** idle jobs, sight, spiders and short attention spans.
-8. **Items:** frog, apple, four potions, broomstick fuel and the cat rescue. **Pause here for a playtest.**
+6. (done) **Forest kit and demo level:** scenery, ingredients that grow back, and six witches spread out.
+7. (done) **Goon witches:** idle jobs, sight, spiders and short attention spans.
+8. (done) **Items:** frog, apple, four potions, broomstick fuel and the cat rescue. **Pause here for a playtest.**
 9. **Screens:** title, on-screen counters, handbag, spell book and storybook intro, with stand-in art.
 10. **Finish:** sound effects, tuning, and full playthroughs in both modes, including after using up every ingredient.
 11. **Prove it:** you describe a small, easy level in your own words, and I build it using only a level file.

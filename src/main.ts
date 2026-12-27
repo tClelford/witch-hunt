@@ -3,12 +3,13 @@ import './style.css'
 const container = document.querySelector<HTMLElement>('#game')!
 
 async function open(): Promise<void> {
-  if (new URLSearchParams(location.search).get('view') === 'witch') {
+  const options = new URLSearchParams(location.search)
+  if (options.get('view') === 'witch') {
     const { openStudio } = await import('./studio')
     openStudio(container)
   } else {
     const { play } = await import('./game/play')
-    play(container)
+    play(container, { little: options.get('mode') === 'little' })
   }
 }
 

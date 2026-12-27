@@ -10,6 +10,14 @@ export interface InputState {
   look: Stick
   /** True only on the frame it was pressed. */
   jump: boolean
+  jumpHeld: boolean
+  /** These are also true only on the frame they were pressed. */
+  use: boolean
+  cat: boolean
+  /** 1 for the next item, -1 for the one before. */
+  itemStep: number
+  /** Counting from 1. */
+  itemNumber: number | null
 }
 
 interface Pad {
@@ -17,43 +25,63 @@ interface Pad {
   buttons: readonly { pressed: boolean }[]
 }
 
+/** Buttons on a standard controller. */
+const PAD = { jump: 0, cat: 3, previous: 4, next: 5, use: 7 }
+
 const STICK_REST = 0.18
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Space'])
 
 export class Input {
   private readonly held = new Set<string>()
-  private jumpPressed = false
-  private padJumpHeld = false
+  private readonly pressed = new Set<string>()
+  private padBefore: boolean[] = []
+  private scrolled = 0
+  private clicked = false
 
   constructor(source: EventTarget, private readonly pads: () => readonly (Pad | null)[]) {
     source.addEventListener('keydown', (event) => {
-      const { code } = event as KeyboardEvent
+      const { code, repeat } = event as KeyboardEvent
       if (GAME_KEYS.has(code)) event.preventDefault()
-      if (code === 'Space' && !this.held.has(code)) this.jumpPressed = true
+      if (!repeat && !this.held.has(code)) this.pressed.add(code)
       this.held.add(code)
     })
     source.addEventListener('keyup', (event) => this.held.delete((event as KeyboardEvent).code))
     source.addEventListener('blur', () => this.held.clear())
   }
 
+  click(): void {
+    this.clicked = true
+  }
+
+  scroll(amount: number): void {
+    this.scrolled = Math.sign(amount)
+  }
+
   read(): InputState {
     const pad = this.pads().find((candidate) => candidate !== null)
     const left = deadzone(pad?.axes[0] ?? 0, pad?.axes[1] ?? 0)
-    const look = deadzone(pad?.axes[2] ?? 0, pad?.axes[3] ?? 0)
+    const padHeld = (button: number) => pad?.buttons[button]?.pressed ?? false
+    const padPressed = (button: number) => padHeld(button) && !this.padBefore[button]
+    const digit = [...this.pressed].map((code) => /^Digit([1-9])$/.exec(code)?.[1]).find((match) => match !== undefined)
 
-    const padJump = pad?.buttons[0]?.pressed ?? false
-    const jump = this.jumpPressed || (padJump && !this.padJumpHeld)
-    this.jumpPressed = false
-    this.padJumpHeld = padJump
-
-    return {
+    const state: InputState = {
       move: {
         x: left.x + this.axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']),
         y: left.y + this.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']),
       },
-      look,
-      jump,
+      look: deadzone(pad?.axes[2] ?? 0, pad?.axes[3] ?? 0),
+      jump: this.pressed.has('Space') || padPressed(PAD.jump),
+      jumpHeld: this.held.has('Space') || padHeld(PAD.jump),
+      use: this.clicked || this.pressed.has('KeyE') || padPressed(PAD.use),
+      cat: this.pressed.has('KeyC') || padPressed(PAD.cat),
+      itemStep: this.scrolled || Number(padPressed(PAD.next)) - Number(padPressed(PAD.previous)),
+      itemNumber: digit === undefined ? null : Number(digit),
     }
+    this.pressed.clear()
+    this.clicked = false
+    this.scrolled = 0
+    this.padBefore = pad?.buttons.map((button) => button.pressed) ?? []
+    return state
   }
 
   private axis(positive: string[], negative: string[]): number {
