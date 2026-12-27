@@ -1,4 +1,5 @@
 import { RECIPES, type Item } from '../rules/recipes'
+import { corridorsOf, openingIn, positionInCorridor, SCENERY_SHAPES, type Corridor } from '../world/layout'
 import type { Area, Level, Link, LinkKind, Placed, Point } from './types'
 
 /** Higher than she can jump, and no higher than the zero-gravity potion lifts her. */
@@ -7,6 +8,9 @@ const MAX_SLOPE = 0.5
 const MIN_WITCH_SPACING = 12
 /** Keeps things off the very edge of an area. */
 const EDGE_MARGIN = 1
+/** Room to walk past scenery. */
+const CLEARANCE = 0.5
+const DOORWAY = 1.5
 
 const POTION_FOR: Record<Exclude<LinkKind, 'path'>, Item> = {
   ledge: 'zeroGravity',
@@ -19,7 +23,7 @@ export function checkLevel(level: Level): string[] {
   const nameProblems = checkNames(level)
   // Later checks look areas up by name, so there's no point running them yet.
   if (nameProblems.length > 0) return nameProblems
-  return [...checkLayout(level), ...checkCanFinish(level)]
+  return [...checkLayout(level), ...checkLinks(level), ...checkScenery(level), ...checkCanFinish(level)]
 }
 
 function checkNames(level: Level): string[] {
@@ -73,8 +77,71 @@ function checkLayout(level: Level): string[] {
       if (rise < LEDGE_RISE.min || rise > LEDGE_RISE.max) {
         problems.push(`${name} should be ${LEDGE_RISE.min} to ${LEDGE_RISE.max} metres high`)
       }
+    } else if (link.kind === 'water' && rise > 0.05) {
+      problems.push(`${name} should join areas of the same height`)
     } else if (rise / gapBetween(from, to) > MAX_SLOPE) {
       problems.push(`${name} is too steep`)
+    }
+  }
+  return problems
+}
+
+function checkLinks(level: Level): string[] {
+  // Overlapping areas are already reported, and leave no room for a link between them.
+  const corridors = corridorsOf(level).filter(({ from, to }) => gapBetween(from, to) > 0)
+  const problems: string[] = []
+  const describe = ({ link }: Corridor) => `the ${link.kind} from "${link.from}" to "${link.to}"`
+
+  for (const [a, b] of pairs(corridors)) {
+    const shared = [a.from, a.to].find((area) => area === b.from || area === b.to)
+    if (shared) {
+      const [first, second] = [openingIn(shared, a), openingIn(shared, b)]
+      const apart = Math.abs(Math.atan2(Math.sin(first.angle - second.angle), Math.cos(first.angle - second.angle)))
+      if (apart < first.half + second.half + 0.1) problems.push(`In "${shared.id}", ${describe(a)} and ${describe(b)} are too close together`)
+    } else if (cross(a, b)) {
+      problems.push(`${describe(a)} and ${describe(b)} cross`)
+    }
+  }
+  for (const corridor of corridors) {
+    for (const area of level.areas) {
+      if (area === corridor.from || area === corridor.to) continue
+      const { along, side } = positionInCorridor(corridor, ...area.centre)
+      const beyond = Math.max(0, -along, along - corridor.length)
+      if (Math.hypot(beyond, side) < area.radius + corridor.halfWidth) problems.push(`${describe(corridor)} runs through "${area.id}"`)
+    }
+  }
+  return problems
+}
+
+function cross(a: Corridor, b: Corridor): boolean {
+  const separates = (one: Corridor, other: Corridor) =>
+    positionInCorridor(one, ...other.from.centre).side * positionInCorridor(one, ...other.to.centre).side < 0
+  return separates(a, b) && separates(b, a)
+}
+
+function checkScenery(level: Level): string[] {
+  const problems: string[] = []
+  const area = areaFinder(level)
+  const mustStayClear = [
+    ...everythingPlaced(level).filter(({ placed }) => !level.scenery.some((spot) => spot === placed)),
+    { name: 'The start', placed: { area: level.start, at: [0, 0] as Point } },
+  ]
+  for (const spot of level.scenery) {
+    const radius = SCENERY_SHAPES[spot.kind].radius * (spot.size ?? 1)
+    if (radius === 0) continue
+    for (const { name, placed } of mustStayClear) {
+      if (placed.area === spot.area && distance(placed.at, spot.at) < radius + CLEARANCE) {
+        problems.push(`${name} is inside the ${spot.kind}`)
+      }
+    }
+    for (const corridor of corridorsOf(level)) {
+      const home = area(spot.area)
+      if (corridor.from !== home && corridor.to !== home) continue
+      const { angle } = openingIn(home, corridor)
+      const doorway: Point = [Math.sin(angle) * home.radius, Math.cos(angle) * home.radius]
+      if (distance(doorway, spot.at) < radius + DOORWAY) {
+        problems.push(`The ${spot.kind} in "${spot.area}" blocks the ${corridor.link.kind} to or from "${corridor.from === home ? corridor.to.id : corridor.from.id}"`)
+      }
     }
   }
   return problems

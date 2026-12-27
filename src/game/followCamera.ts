@@ -1,6 +1,6 @@
 import { MathUtils, Ray, Vector3, type PerspectiveCamera } from 'three'
-import type { Octree } from 'three/addons/math/Octree.js'
 import type { Stick } from './input'
+import type { Ground } from './player'
 
 const DISTANCE = 5.2
 const LOOK_HEIGHT = 1.35
@@ -18,7 +18,7 @@ export class FollowCamera {
   private readonly target = new Vector3()
   private started = false
 
-  constructor(private readonly camera: PerspectiveCamera, private readonly walls: Octree) {}
+  constructor(private readonly camera: PerspectiveCamera, private readonly walls: Ground) {}
 
   turn(yaw: number, pitch: number): void {
     this.yaw += yaw

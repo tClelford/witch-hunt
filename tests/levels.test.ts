@@ -124,6 +124,37 @@ describe('layout mistakes', () => {
     expect(problemsAfter((l) => { l.links[0]!.kind = 'path'; l.areas[1]!.height = 15 })).toMatch(/steep/)
   })
 
+  test('something placed inside scenery', () => {
+    expect(problemsAfter((l) => { l.scenery.push({ kind: 'rock', area: 'glade', at: [0, 5] }) })).toMatch(/pondSlime.*inside the rock/)
+    expect(problemsAfter((l) => { l.scenery.push({ kind: 'tree', area: 'glade', at: [0, 0] }) })).toMatch(/start.*inside the tree/)
+  })
+
+  test('scenery blocking the way out of an area', () => {
+    expect(problemsAfter((l) => { l.scenery.push({ kind: 'cottage', area: 'glade', at: [10, 0] }) })).toMatch(/cottage.*blocks the water/)
+  })
+
+  test('water between different heights', () => {
+    expect(problemsAfter((l) => { l.areas[1]!.height = 2 })).toMatch(/water.*same height/)
+  })
+
+  test('two ways out of an area too close together', () => {
+    expect(problemsAfter((l) => {
+      l.areas.push({ id: 'extra', centre: [40, 24], radius: 8, height: 0 })
+      l.links.push({ from: 'glade', to: 'extra', kind: 'path' })
+    })).toMatch(/too close together/)
+  })
+
+  test('a link that runs through another area or link', () => {
+    expect(problemsAfter((l) => {
+      l.areas.push({ id: 'far', centre: [80, 0], radius: 8, height: 0 })
+      l.links.push({ from: 'glade', to: 'far', kind: 'path' })
+    })).toMatch(/through "island"/)
+    expect(problemsAfter((l) => {
+      l.areas.push({ id: 'north', centre: [20, -26], radius: 6, height: 0 }, { id: 'south', centre: [20, 26], radius: 6, height: 0 })
+      l.links.push({ from: 'north', to: 'south', kind: 'path' })
+    })).toMatch(/cross/)
+  })
+
   test('a cat hidden behind an obstacle', () => {
     expect(problemsAfter((l) => { l.witches[0]!.job = 'cook-cat' })).toMatch(/cat.*without a potion/)
   })

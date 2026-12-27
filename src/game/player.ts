@@ -1,4 +1,4 @@
-import { Ray, Vector3 } from 'three'
+import { MathUtils, Ray, Vector3 } from 'three'
 import { Capsule } from 'three/addons/math/Capsule.js'
 import type { Octree } from 'three/addons/math/Octree.js'
 
@@ -19,6 +19,10 @@ const EARLY_JUMP = 0.12
 const MAX_STEP = 1 / 120
 const MAX_FRAME = 0.25
 const FALL_LIMIT = 25
+/** Zero gravity: hold jump to rise, let go to sink slowly. */
+const FLOAT = { rise: 3.4, sink: -0.9, ceiling: 9.5, softness: 5 }
+/** The gentle way down once zero gravity runs out. */
+const DRIFT_SPEED = -2.6
 /** Anything flatter than this counts as ground rather than a wall. */
 const GROUND_NORMAL = 0.6
 const DOWN = new Vector3(0, -1, 0)
@@ -27,7 +31,14 @@ export interface PlayerControl {
   x: number
   z: number
   jump: boolean
+  jumpHeld?: boolean
+  /** Zero gravity is working. */
+  floating?: boolean
+  /** Height of something holding her up, such as her bubble on the water. */
+  heldUpAt?: number | null
 }
+
+export type Ground = Pick<Octree, 'capsuleIntersect' | 'rayIntersect'>
 
 export class Player {
   /** Where her feet are. */
@@ -37,14 +48,20 @@ export class Player {
   private readonly body: Capsule
   private readonly lastSafe = new Vector3()
   private sinceGrounded = Infinity
+  private drifting = false
   private sinceJumpPressed = Infinity
 
-  constructor(private readonly ground: Octree, start: Vector3) {
+  constructor(private readonly ground: Ground, start: Vector3) {
     this.body = new Capsule(new Vector3(), new Vector3(), RADIUS)
     this.moveTo(start)
   }
 
+  returnToSafety(): void {
+    this.moveTo(this.lastSafe.clone())
+  }
+
   moveTo(feet: Vector3): void {
+    this.drifting = false
     this.body.start.copy(feet).y += RADIUS
     this.body.end.copy(feet).y += HEIGHT - RADIUS
     this.velocity.set(0, 0, 0)
@@ -58,7 +75,7 @@ export class Player {
     const steps = Math.ceil(frame / MAX_STEP)
     for (let i = 0; i < steps; i++) this.step(frame / steps, control)
     if (this.grounded && this.isFootingSolid()) this.lastSafe.copy(this.position)
-    if (this.position.y < this.lastSafe.y - FALL_LIMIT) this.moveTo(this.lastSafe.clone())
+    if (this.position.y < this.lastSafe.y - FALL_LIMIT) this.returnToSafety()
   }
 
   private step(dt: number, control: PlayerControl): void {
@@ -66,7 +83,14 @@ export class Player {
     const grip = 1 - Math.exp(-(this.grounded ? GROUND_GRIP : AIR_GRIP) * dt)
     this.velocity.x += ((control.x / push) * RUN_SPEED - this.velocity.x) * grip
     this.velocity.z += ((control.z / push) * RUN_SPEED - this.velocity.z) * grip
-    this.velocity.y -= GRAVITY * dt + (this.grounded ? GROUND_HOLD : 0)
+    if (control.floating && !(this.grounded && !control.jumpHeld)) {
+      const rising = control.jumpHeld && this.position.y < this.lastSafe.y + FLOAT.ceiling
+      this.velocity.y = MathUtils.damp(this.velocity.y, rising ? FLOAT.rise : FLOAT.sink, FLOAT.softness, dt)
+      this.drifting = true
+    } else {
+      this.velocity.y -= GRAVITY * dt + (this.grounded ? GROUND_HOLD : 0)
+      if (this.drifting) this.velocity.y = Math.max(this.velocity.y, DRIFT_SPEED)
+    }
 
     if (this.sinceJumpPressed <= EARLY_JUMP && this.sinceGrounded <= LATE_JUMP) {
       this.velocity.y = JUMP_SPEED
@@ -78,6 +102,14 @@ export class Player {
 
     this.body.translate(this.velocity.clone().multiplyScalar(dt))
     this.collide()
+    const support = control.heldUpAt ?? null
+    if (support !== null && this.body.start.y - RADIUS <= support && this.velocity.y <= 0) {
+      this.body.translate(new Vector3(0, support - (this.body.start.y - RADIUS), 0))
+      this.velocity.y = 0
+      this.grounded = true
+      this.sinceGrounded = 0
+    }
+    if (this.grounded) this.drifting = false
     this.position.copy(this.body.start).y -= RADIUS
   }
 
